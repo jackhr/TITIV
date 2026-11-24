@@ -23,6 +23,12 @@ if ($prod) {
     <div id="villas">
         <h1>Titi Vacation Homes</h1>
         <p>Discover the charm of Antigua's southern hideaways with "Titi Vacation Homes," your gateway to an authentic Caribbean experience. Our collection features five cozy villas, nestled in the laid-back ambiance of Falmouth, Picadilly, and English Harbour.</p>
+        <div class="levy-notice">
+            <h2>Important &ndash; Antigua &amp; Barbuda Tourism Guest Levy</h2>
+            <p>Please be advised that a mandatory Tourism Guest Levy of US$5 per person, per night applies to all guests aged 6 years and older, in accordance with Antigua and Barbuda's Tourism Guest Levy requirements.</p>
+            <p>Children aged 5 years and under are exempt.</p>
+            <p>The levy is charged separately from the accommodation rate and is payable in addition to your booking total.</p>
+        </div>
         <div id="villas-container">
             <?php
             foreach($villas as $slug => $villa) {

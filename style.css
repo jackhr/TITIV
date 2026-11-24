@@ -1774,3 +1774,25 @@ section.background-solid { color: var(--white); background: var(--grey); }
 .tito-phone { color: var(--yellow); }
 .tito-brochure { color: var(--yellow); border-color: var(--yellow); }
 .tito-brochure:hover { color: var(--grey); background: var(--yellow); }
+
+/* Tourism Guest Levy notice (home page) */
+#index-page #villas > p { margin-bottom: 32px; }
+.levy-notice {
+    max-width: 750px;
+    margin: 0 auto 40px;
+    padding: 24px 28px;
+    border: 2px solid var(--yellow);
+    text-align: center;
+}
+.levy-notice h2 {
+    margin-bottom: 12px;
+    color: var(--yellow);
+    font-size: 1.15em;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+.levy-notice p { margin: 0 auto; padding: 4px 0; color: var(--muted); line-height: 1.6; }
+
+@media screen and (max-width: 680px) {
+    .levy-notice { padding: 20px 16px; }
+}

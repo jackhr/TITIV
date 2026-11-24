@@ -146,6 +146,7 @@ include_once 'includes/lookups.php';
                 $policies = explode("<br>", $villa['policies']);
                 foreach($policies as $policy) echo "<li>$policy</li>";
                 ?>
+                <li><strong>Antigua &amp; Barbuda Tourism Guest Levy:</strong> A mandatory Tourism Guest Levy of US$5 per person, per night applies to all guests aged 6 years and older, in accordance with Antigua and Barbuda's Tourism Guest Levy requirements. Children aged 5 years and under are exempt. The levy is charged separately from the accommodation rate and is payable in addition to your booking total.</li>
             </ul>
         </div>
         <div class="details-separator"></div>
