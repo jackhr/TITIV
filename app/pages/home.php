@@ -14,7 +14,6 @@ include __DIR__ . '/../partials/header.php';
     </div>
     <div id="villas">
         <h1>Titi Vacation Homes</h1>
-        <p>This is a test, as we will remove this content later.</p>
         <p>Discover the charm of Antigua's southern hideaways with "Titi Vacation Homes," your gateway to an authentic Caribbean experience. Our collection features five cozy villas, nestled in the laid-back ambiance of Falmouth, Picadilly, and English Harbour.</p>
         <div class="levy-notice">
             <h2>Important &ndash; Antigua &amp; Barbuda Tourism Guest Levy</h2>
