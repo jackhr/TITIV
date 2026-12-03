@@ -15,7 +15,10 @@ final class App
         $request = Request::fromGlobals();
 
         try {
-            $response = self::canonicalRedirect($request) ?? self::trailingSlashRedirect($request) ?? self::router()->dispatch($request);
+            // The deploy doorbell is handled before routing, so it still works if a site's routes are broken.
+            $response = $request->path === Deploy::PATH
+                ? Deploy::handle($request)
+                : self::canonicalRedirect($request) ?? self::trailingSlashRedirect($request) ?? self::router()->dispatch($request);
         } catch (\Throwable $e) {
             error_log((string) $e);
             $response = self::serverError($e);
@@ -75,7 +78,8 @@ final class App
         }
         $canonical = (string) Config::get('app.url', '');
         $host = strtolower((string) parse_url($canonical, PHP_URL_HOST));
-        if ($host === '' || $request->host() === $host) {
+        $port = parse_url($canonical, PHP_URL_PORT);
+        if ($host === '' || $request->host() === $host . ($port ? ':' . $port : '')) {
             return null;
         }
         return Response::redirect(rtrim($canonical, '/') . $request->uri(), 301);

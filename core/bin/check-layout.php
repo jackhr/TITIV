@@ -32,13 +32,13 @@ $required = [
     'public/index.php', 'public/.htaccess', 'public/robots.txt', 'public/assets/', 'public/uploads/.gitkeep',
     'app/bootstrap.php', 'app/routes.php', 'app/redirects.php', 'app/pages/', 'app/partials/',
     'core/VERSION', 'core/MANIFEST', 'core/STANDARD.md', 'core/bootstrap.php', 'config/config.php',
-    'storage/.gitkeep', 'site.json', '.env.example', '.gitignore', 'README.md',
+    'storage/.gitkeep', 'site.json', '.env.example', '.gitignore', 'README.md', '.github/workflows/ci.yml',
 ];
 if ($usesDatabase) {
     array_push($required, 'app/data/', 'database/migrations/', 'database/seeds/');
 }
 if ($hasAdmin) {
-    array_push($required, 'public/admin/index.php', 'app/admin/');
+    array_push($required, 'public/admin/index.php', 'app/admin/routes.php', 'app/admin/views/layout.php');
 }
 foreach ($required as $path) {
     $ok = str_ends_with($path, '/') ? is_dir($path) : is_file($path);

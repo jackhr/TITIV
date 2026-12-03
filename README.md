@@ -12,9 +12,9 @@ everything else on the pages is plain HTML in `app/pages/`. Built on Tropical co
 | | |
 |---|---|
 | Production | https://titivacationhomes.com (branch `main`) |
-| Staging | https://staging.titivacationhomes.com (branch `staging`, password-protected, not indexed) |
+| Staging | https://staging.titivacationhomes.com (branch `staging`, not indexed) |
 | Server | Tropical Studios InMotion VPS, cPanel account in `site.json` |
-| Document root | `public/` — the only folder the web server may serve |
+| Code on the server | `/home/<cpanel user>/sites/titivacationhomes.com/production/` and `…/staging/`, outside `public_html`; each domain's document root is that folder's `public/` |
 | Database | MySQL; name and user are in the server's `.env` (`DB_NAME`, `DB_USER`) |
 | PHP | 8.1 or newer (version in `site.json`) |
 
@@ -27,7 +27,7 @@ everything else on the pages is plain HTML in `app/pages/`. Built on Tropical co
 - **Amenities:** tick boxes, grouped by type.
 - **Pricing & minimum stays:** the pricing table rows; add, edit, delete and reorder.
 - **Photos:** upload (several at once), reorder, describe, delete. Uploads are resized automatically.
-- **Admin users, Audit log, Password:** shared admin tools. Every change is recorded in the audit log.
+- **Admin users, Audit log, Password:** manage the admin accounts. Every change is recorded in the audit log.
 
 **Page text** lives in `app/pages/` (`home.php`, `villa.php`, `tito.php`, `faq.php`, `contact.php`, `404.php`)
 and the menus/footer in `app/partials/`. These are HTML files: edit the words between the tags. Leave anything
@@ -56,12 +56,32 @@ Before pushing, run `php core/bin/check-layout.php` (it checks the repo still ma
 
 ## 5. Deploying
 
-Push to `staging` → staging site. Merge a pull request from `staging` into `main` → production.
+Push to `staging` → staging.titivacationhomes.com within a minute or two. Merge a pull request from `staging` into `main` →
+production. Nobody pushes to `main` directly.
 
-**The pipeline is not live yet.** Until it is, nothing deploys automatically.
+How it works: on every push GitHub runs the `ci` workflow. Its `checks` job checks PHP syntax and the layout.
+When that passes on `staging` (or on `main`, for a merged pull request from `staging`), the `deploy` job rings
+the site's deploy doorbell (`https://<domain>/_deploy`) and waits. The server then runs `core/bin/deploy.sh`,
+which verifies the commit with GitHub again, backs up the database to `storage/backups/`, runs the new
+migrations and switches the site to the new commit. If anything is wrong (uncommitted changes on the server,
+failed checks, a failed migration) the site stays as it was and the `deploy` job fails on GitHub with the reason.
+A direct push to `main` is never deployed. Log: `storage/logs/deploy.log`. Deploys never touch `public/uploads/`,
+`storage/` or `.env`.
 
-When it is: a deploy runs `php -l` on every file and `core/bin/check-layout.php`, backs up the database, runs
-`php core/bin/migrate.php`, and copies the code into place. It never touches `public/uploads/`, `storage/` or `.env`.
+**Setting up a checkout on the server** (once per branch; production uses `main` and `production/`):
+
+1. cPanel → Git Version Control → Create: clone `https://github.com/<owner>/<repo>.git` into
+   `/home/<cpanel user>/sites/titivacationhomes.com/staging`, branch `staging`.
+2. Create the database and a user with SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES on it.
+3. Create `staging/.env` from `.env.example` (`APP_ENV=staging`, `APP_URL=https://staging.titivacationhomes.com`) and
+   `chmod 600 .env`.
+4. Point the domain's document root at `…/staging/public` (untick "Share document root") and set its PHP
+   version in MultiPHP Manager. If cPanel changes `public/.htaccess`, commit that change so the checkout stays clean.
+5. In Terminal: `php core/bin/migrate.php`, then `php core/bin/create-admin.php <email> "<name>"`.
+6. Doorbell: generate a secret (`openssl rand -hex 32`), put it in the checkout's `.env` as `DEPLOY_SECRET=…` and
+   in the GitHub repo as the Actions secret `DEPLOY_SECRET` (same value for staging and production).
+7. Optional: cPanel → Cron Jobs → every 15 minutes, a safety net that retries a deploy if a ring was lost (without it, re-run the failed `deploy` job on GitHub):
+   `/bin/bash /home/<cpanel user>/sites/titivacationhomes.com/staging/core/bin/deploy.sh`
 
 ## 6. Server-only data and backups
 
@@ -70,7 +90,7 @@ None of these are in git; they exist only on the server and must be backed up th
 - `.env` — settings and database password
 - `public/uploads/` — villa photos (`villas/<Folder>/{original,1500,2000,3000}/`), TITO 2 photos, video and
   brochure (`tito/`), the home page video (`media/`)
-- `storage/` — logs, sessions, cache
+- `storage/` — logs, sessions, cache, and the database backup taken before each deploy (`storage/backups/`, newest 10)
 - the MySQL database
 
 ## 7. Database

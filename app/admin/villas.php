@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Core\Admin\Panel;
 use Core\Audit;
 use Core\Config;
 use Core\Db;
@@ -48,7 +47,7 @@ function admin_audit_value(mixed $value): mixed
 
 function admin_villas_index(Request $request): Response
 {
-    return Panel::render('villas/index', ['villas' => villas_all()], 'Villas');
+    return admin_render('villas/index', ['villas' => villas_all()], 'Villas');
 }
 
 function admin_villa_edit(Request $request, array $params): Response
@@ -57,9 +56,8 @@ function admin_villa_edit(Request $request, array $params): Response
     if ($villa === null) {
         return Response::notFound();
     }
-    return Panel::render('villas/edit', [
+    return admin_render('villas/edit', [
         'villa' => $villa,
-        'photos' => villa_photos((int) $villa['id']),
         'textFields' => ADMIN_VILLA_TEXT_FIELDS,
         'numberFields' => ADMIN_VILLA_NUMBER_FIELDS,
     ], $villa['name']);
@@ -78,41 +76,31 @@ function admin_villa_update(Request $request, array $params): Response
         $value = $request->input($field);
         $max = ['name' => 100, 'address' => 500, 'address_link' => 500][$field] ?? 2000; // column sizes on the live database
         if (mb_strlen($value) > $max) {
-            return Panel::back($back, "$label is too long.", 'error');
+            return admin_back($back, "$label is too long.", 'error');
         }
         if (str_ends_with($field, '_link') && $value !== '' && !preg_match('~^https?://~i', $value)) {
-            return Panel::back($back, "$label must start with http:// or https://", 'error');
+            return admin_back($back, "$label must start with http:// or https://", 'error');
         }
         $data[$field] = $value === '' && $field !== 'name' && $field !== 'address' ? null : $value;
     }
     if ($data['name'] === '') {
-        return Panel::back($back, 'Name is required.', 'error');
+        return admin_back($back, 'Name is required.', 'error');
     }
     foreach (ADMIN_VILLA_NUMBER_FIELDS as $field => $label) {
         $value = $request->input($field);
         if (!preg_match('/^\d{1,2}$/', $value)) {
-            return Panel::back($back, "$label must be a whole number from 0 to 99.", 'error');
+            return admin_back($back, "$label must be a whole number from 0 to 99.", 'error');
         }
         $data[$field] = (int) $value;
     }
 
     $data['description'] = str_replace("\r\n", "\n", $request->input('description'));
     if (mb_strlen($data['description']) > 500) {
-        return Panel::back($back, 'Description is too long (500 characters at most).', 'error');
+        return admin_back($back, 'Description is too long (500 characters at most).', 'error');
     }
     // One policy per line in the form; stored joined with <br>, as the site has always read them.
     $policies = array_filter(array_map('trim', preg_split('/\R/', $request->input('policies'))), 'strlen');
     $data['policies'] = implode('<br>', $policies);
-
-    // Home page images: chosen from this villa's photos; stored as the file name without ".jpg".
-    $photoNames = array_column(villa_photos((int) $villa['id']), 'filename');
-    foreach ([1, 2, 3] as $n) {
-        $chosen = $request->input('img_slug_' . $n);
-        if (!in_array($chosen . '.jpg', $photoNames, true)) {
-            return Panel::back($back, "Please choose home page image $n from this villa's photos.", 'error');
-        }
-        $data['img_slug_' . $n] = $chosen;
-    }
 
     $changes = [];
     foreach ($data as $field => $value) {
@@ -121,7 +109,7 @@ function admin_villa_update(Request $request, array $params): Response
         }
     }
     if ($changes === []) {
-        return Panel::back($back, 'No changes to save.');
+        return admin_back($back, 'No changes to save.');
     }
 
     $set = implode(', ', array_map(static fn (string $f): string => "`$f` = ?", array_keys($changes)));
@@ -129,7 +117,7 @@ function admin_villa_update(Request $request, array $params): Response
     Db::exec("UPDATE villas SET $set WHERE id = ?", [...$values, (int) $villa['id']]);
     Audit::log('villa_updated', 'villa', (int) $villa['id'], $changes);
 
-    return Panel::back($back, 'Saved ' . $data['name'] . '.');
+    return admin_back($back, 'Saved ' . $data['name'] . '.');
 }
 
 // ---- Amenities -------------------------------------------------------------------------------
@@ -144,7 +132,7 @@ function admin_villa_amenities(Request $request, array $params): Response
         Db::all('SELECT ammenity_id FROM villas_ammenities WHERE villa_id = ?', [(int) $villa['id']]),
         'ammenity_id'
     ));
-    return Panel::render('villas/amenities', [
+    return admin_render('villas/amenities', [
         'villa' => $villa,
         'types' => amenities_by_type(),
         'selected' => array_flip($selected),
@@ -165,7 +153,7 @@ function admin_villa_amenities_update(Request $request, array $params): Response
     $add = array_values(array_diff($wanted, $current));
     $remove = array_values(array_diff($current, $wanted));
     if ($add === [] && $remove === []) {
-        return Panel::back(admin_villa_url($villa, 'amenities'), 'No changes to save.');
+        return admin_back(admin_villa_url($villa, 'amenities'), 'No changes to save.');
     }
 
     Db::transaction(static function () use ($villaId, $add, $remove): void {
@@ -178,7 +166,7 @@ function admin_villa_amenities_update(Request $request, array $params): Response
     });
     Audit::log('villa_amenities_updated', 'villa', $villaId, ['added' => $add, 'removed' => $remove]);
 
-    return Panel::back(admin_villa_url($villa, 'amenities'), 'Amenities saved.');
+    return admin_back(admin_villa_url($villa, 'amenities'), 'Amenities saved.');
 }
 
 // ---- Minimum stays (the pricing table) ---------------------------------------------------------
@@ -189,7 +177,7 @@ function admin_villa_stays(Request $request, array $params): Response
     if ($villa === null) {
         return Response::notFound();
     }
-    return Panel::render('villas/stays', ['villa' => $villa, 'stays' => villa_minimum_stays((int) $villa['id'])], $villa['name'] . ' · Pricing');
+    return admin_render('villas/stays', ['villa' => $villa, 'stays' => villa_minimum_stays((int) $villa['id'])], $villa['name'] . ' · Pricing');
 }
 
 /** Validates the stay form. Returns [values, error]. @return array{0: array<string, mixed>, 1: ?string} */
@@ -225,7 +213,7 @@ function admin_villa_stay_add(Request $request, array $params): Response
     $back = admin_villa_url($villa, 'stays');
     [$values, $error] = admin_stay_input($request);
     if ($error !== null) {
-        return Panel::back($back, $error, 'error');
+        return admin_back($back, $error, 'error');
     }
     $order = (int) Db::value('SELECT COALESCE(MAX(date_order), 0) FROM minimum_stays WHERE villa_id = ?', [(int) $villa['id']]) + 1;
     Db::exec(
@@ -233,7 +221,7 @@ function admin_villa_stay_add(Request $request, array $params): Response
         [(int) $villa['id'], $values['dates'], $values['cost'], $values['minimum'], $order]
     );
     Audit::log('minimum_stay_added', 'minimum_stay', Db::insertId(), ['villa_id' => (int) $villa['id']] + $values);
-    return Panel::back($back, 'Added the row for ' . $values['dates'] . '.');
+    return admin_back($back, 'Added the row for ' . $values['dates'] . '.');
 }
 
 function admin_villa_stay_update(Request $request, array $params): Response
@@ -246,14 +234,14 @@ function admin_villa_stay_update(Request $request, array $params): Response
     $back = admin_villa_url($villa, 'stays');
     [$values, $error] = admin_stay_input($request);
     if ($error !== null) {
-        return Panel::back($back, $error, 'error');
+        return admin_back($back, $error, 'error');
     }
     Db::exec('UPDATE minimum_stays SET dates = ?, cost = ?, minimum = ? WHERE id = ?', [$values['dates'], $values['cost'], $values['minimum'], (int) $stay['id']]);
     Audit::log('minimum_stay_updated', 'minimum_stay', (int) $stay['id'], [
         'from' => ['dates' => $stay['dates'], 'cost' => $stay['cost'], 'minimum' => $stay['minimum']],
         'to' => $values,
     ]);
-    return Panel::back($back, 'Saved the row for ' . $values['dates'] . '.');
+    return admin_back($back, 'Saved the row for ' . $values['dates'] . '.');
 }
 
 function admin_villa_stay_move(Request $request, array $params): Response
@@ -278,7 +266,7 @@ function admin_villa_stay_move(Request $request, array $params): Response
         });
         Audit::log('minimum_stays_reordered', 'villa', (int) $villa['id'], ['order' => $ids]);
     }
-    return Panel::back(admin_villa_url($villa, 'stays'));
+    return admin_back(admin_villa_url($villa, 'stays'));
 }
 
 function admin_villa_stay_delete(Request $request, array $params): Response
@@ -292,7 +280,7 @@ function admin_villa_stay_delete(Request $request, array $params): Response
     Audit::log('minimum_stay_deleted', 'minimum_stay', (int) $stay['id'], [
         'villa_id' => (int) $villa['id'], 'dates' => $stay['dates'], 'cost' => $stay['cost'], 'minimum' => $stay['minimum'],
     ]);
-    return Panel::back(admin_villa_url($villa, 'stays'), 'Deleted the row for ' . $stay['dates'] . '.');
+    return admin_back(admin_villa_url($villa, 'stays'), 'Deleted the row for ' . $stay['dates'] . '.');
 }
 
 // ---- Photos ----------------------------------------------------------------------------------
@@ -307,7 +295,7 @@ function admin_villa_photos(Request $request, array $params): Response
     foreach ([1, 2, 3] as $n) {
         $heroes[$villa['img_slug_' . $n] . '.jpg'][] = $n;
     }
-    return Panel::render('villas/photos', [
+    return admin_render('villas/photos', [
         'villa' => $villa,
         'photos' => villa_photos((int) $villa['id']),
         'heroes' => $heroes,
@@ -341,7 +329,7 @@ function admin_villa_photos_upload(Request $request, array $params): Response
     $back = admin_villa_url($villa, 'photos');
     $files = Uploads::files($request->files, 'photos');
     if ($files === []) {
-        return Panel::back($back, 'Choose one or more photos to upload.', 'error');
+        return admin_back($back, 'Choose one or more photos to upload.', 'error');
     }
 
     $dir = villa_photo_dir($villa);
@@ -386,7 +374,7 @@ function admin_villa_photos_save(Request $request, array $params): Response
     $positions = $request->post['position'] ?? [];
     $alts = $request->post['alt'] ?? [];
     if (!is_array($positions) || !is_array($alts)) {
-        return Panel::back(admin_villa_url($villa, 'photos'), 'Nothing to save.', 'error');
+        return admin_back(admin_villa_url($villa, 'photos'), 'Nothing to save.', 'error');
     }
 
     // "Put this photo at position N": photos whose number changed are taken out, then inserted at
@@ -424,7 +412,7 @@ function admin_villa_photos_save(Request $request, array $params): Response
     if ($changes !== []) {
         Audit::log('villa_photos_updated', 'villa', (int) $villa['id'], ['photos' => $changes]);
     }
-    return Panel::back(admin_villa_url($villa, 'photos'), $changes === [] ? 'No changes to save.' : 'Photo order and descriptions saved.');
+    return admin_back(admin_villa_url($villa, 'photos'), $changes === [] ? 'No changes to save.' : 'Photo order and descriptions saved.');
 }
 
 function admin_villa_photo_delete(Request $request, array $params): Response
@@ -436,15 +424,59 @@ function admin_villa_photo_delete(Request $request, array $params): Response
     $back = admin_villa_url($villa, 'photos');
     $photo = Db::one('SELECT * FROM villa_photos WHERE id = ? AND villa_id = ?', [(int) ($params['photoId'] ?? 0), (int) $villa['id']]);
     if ($photo === null) {
-        return Panel::back($back, 'That photo no longer exists.', 'error');
+        return admin_back($back, 'That photo no longer exists.', 'error');
     }
     foreach ([1, 2, 3] as $n) {
         if ($villa['img_slug_' . $n] . '.jpg' === $photo['filename']) {
-            return Panel::back($back, "This photo is home page image $n. Choose a different image on the Details tab first.", 'error');
+            return admin_back($back, "This photo is home page image $n. Make a different photo home page image $n first.", 'error');
         }
     }
     Db::exec('DELETE FROM villa_photos WHERE id = ?', [(int) $photo['id']]);
     Uploads::deleteImage(villa_photo_dir($villa), (string) $photo['filename'], array_map('intval', (array) Config::get('photos.widths')));
     Audit::log('villa_photo_deleted', 'villa_photo', (int) $photo['id'], ['villa_id' => (int) $villa['id'], 'file' => $photo['filename']]);
-    return Panel::back($back, 'Photo deleted.');
+    return admin_back($back, 'Photo deleted.');
+}
+
+/**
+ * Makes a photo home page image 1, 2 or 3 (the three photos on the villa's card on the home page).
+ * If the photo already holds another slot, the two slots swap, so the three always stay different photos.
+ * Stored as villas.img_slug_N: the file name without ".jpg".
+ */
+function admin_villa_photo_home(Request $request, array $params): Response
+{
+    $villa = admin_villa($params);
+    if ($villa === null) {
+        return Response::notFound();
+    }
+    $back = admin_villa_url($villa, 'photos');
+    $photo = Db::one('SELECT * FROM villa_photos WHERE id = ? AND villa_id = ?', [(int) ($params['photoId'] ?? 0), (int) $villa['id']]);
+    $slot = (int) $request->input('slot');
+    if ($photo === null || !in_array($slot, [1, 2, 3], true)) {
+        return admin_back($back, 'That photo no longer exists.', 'error');
+    }
+    $name = preg_replace('/\.jpg$/', '', (string) $photo['filename']);
+    $current = [1 => (string) $villa['img_slug_1'], 2 => (string) $villa['img_slug_2'], 3 => (string) $villa['img_slug_3']];
+    if ($current[$slot] === $name) {
+        return admin_back($back, "That photo is already home page image $slot.");
+    }
+
+    $new = $current;
+    $from = array_search($name, $current, true);
+    if ($from !== false) {
+        $new[$from] = $current[$slot];   // swap
+    }
+    $new[$slot] = $name;
+
+    $changes = [];
+    foreach ($new as $n => $value) {
+        if ($value !== $current[$n]) {
+            $changes['img_slug_' . $n] = ['from' => $current[$n], 'to' => $value];
+        }
+    }
+    $set = implode(', ', array_map(static fn (string $f): string => "`$f` = ?", array_keys($changes)));
+    Db::exec("UPDATE villas SET $set WHERE id = ?", [...array_column($changes, 'to'), (int) $villa['id']]);
+    Audit::log('villa_updated', 'villa', (int) $villa['id'], $changes);
+    return admin_back($back, $from !== false
+        ? "Home page images $from and $slot swapped."
+        : "That photo is now home page image $slot.");
 }
