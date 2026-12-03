@@ -19,7 +19,7 @@ return static function (AdminRoutes $admin): void {
     $admin->get('/login', 'admin_login_form', public: true);
     $admin->post('/login', 'admin_login', public: true);
     $admin->post('/logout', 'admin_logout');
-    $admin->get('', 'admin_dashboard');
+    $admin->get('', 'admin_home');
     $admin->get('/password', 'admin_password_form');
     $admin->post('/password', 'admin_password');
     $admin->get('/users', 'admin_users');

@@ -8,8 +8,11 @@ use Core\Db;
 use Core\Request;
 use Core\Response;
 
+/** Where the admin opens: TITIV only manages villas, so straight to the villa list. */
+const ADMIN_HOME = '/admin/villas';
+
 /*
- * The account screens every site keeps: log in/out, dashboard, change password, admin users, audit log.
+ * The account screens every site keeps: log in/out, change password, admin users, audit log.
  * Restyle or rearrange them freely; the checks themselves (password rules, throttling, hashing) are core's
  * (Core\Auth), so keep calling it rather than rewriting them.
  */
@@ -17,7 +20,7 @@ use Core\Response;
 function admin_login_form(Request $request): Response
 {
     if (Auth::user() !== null) {
-        return Response::redirect('/admin', 302);
+        return Response::redirect(ADMIN_HOME, 302);
     }
     return admin_render('login', ['email' => '', 'error' => ''], 'Log in');
 }
@@ -27,7 +30,7 @@ function admin_login(Request $request): Response
     $email = $request->input('email');
     $result = Auth::attempt($email, (string) ($request->post['password'] ?? ''), $request->ip());
     if ($result === 'ok') {
-        return Response::redirect('/admin', 303);
+        return Response::redirect(ADMIN_HOME, 303);
     }
     $error = $result === 'throttled'
         ? 'Too many failed attempts. Please wait 15 minutes and try again.'
@@ -41,9 +44,10 @@ function admin_logout(Request $request): Response
     return Response::redirect('/admin/login', 303);
 }
 
-function admin_dashboard(Request $request): Response
+/** /admin itself has no screen of its own. */
+function admin_home(Request $request): Response
 {
-    return admin_render('dashboard', [], 'Admin');
+    return Response::redirect(ADMIN_HOME, 302);
 }
 
 function admin_password_form(Request $request): Response
