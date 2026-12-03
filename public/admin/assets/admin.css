@@ -168,7 +168,23 @@ td em { color: var(--muted); }
 
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
 .photo { padding: 10px; background: var(--grey); border: 1px solid var(--line); }
-.photo img { display: block; width: 100%; height: 150px; margin-bottom: 10px; object-fit: cover; }
+.photo.is-home { border-color: var(--yellow); }
+.photo-image { position: relative; margin-bottom: 8px; }
+.photo-image img { display: block; width: 100%; height: 150px; object-fit: cover; }
+.photo-image .badge { position: absolute; top: 8px; left: 8px; margin: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+
+/* Home page 1 · 2 · 3: quiet until hovered, filled for the slot this photo holds */
+.home-slots { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; color: var(--muted); font-size: .8em; }
+.home-slots span { margin-right: auto; }
+.home-slots .slot {
+    width: 28px; height: 26px; padding: 0;
+    font-size: 12px; font-weight: 700;
+    color: var(--muted); background: transparent; border: 1px solid var(--line);
+    opacity: .55;
+}
+.photo:hover .home-slots .slot, .home-slots .slot:focus-visible { opacity: 1; }
+.home-slots .slot:hover { color: var(--grey); background: var(--yellow); border-color: var(--yellow); }
+.home-slots .slot.on, .home-slots .slot.on:disabled { color: var(--grey); background: var(--yellow); border-color: var(--yellow); opacity: 1; cursor: default; }
 .photo label { margin-bottom: 10px; }
 .photo .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .badge {

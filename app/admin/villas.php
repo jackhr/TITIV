@@ -58,7 +58,6 @@ function admin_villa_edit(Request $request, array $params): Response
     }
     return admin_render('villas/edit', [
         'villa' => $villa,
-        'photos' => villa_photos((int) $villa['id']),
         'textFields' => ADMIN_VILLA_TEXT_FIELDS,
         'numberFields' => ADMIN_VILLA_NUMBER_FIELDS,
     ], $villa['name']);
@@ -102,16 +101,6 @@ function admin_villa_update(Request $request, array $params): Response
     // One policy per line in the form; stored joined with <br>, as the site has always read them.
     $policies = array_filter(array_map('trim', preg_split('/\R/', $request->input('policies'))), 'strlen');
     $data['policies'] = implode('<br>', $policies);
-
-    // Home page images: chosen from this villa's photos; stored as the file name without ".jpg".
-    $photoNames = array_column(villa_photos((int) $villa['id']), 'filename');
-    foreach ([1, 2, 3] as $n) {
-        $chosen = $request->input('img_slug_' . $n);
-        if (!in_array($chosen . '.jpg', $photoNames, true)) {
-            return admin_back($back, "Please choose home page image $n from this villa's photos.", 'error');
-        }
-        $data['img_slug_' . $n] = $chosen;
-    }
 
     $changes = [];
     foreach ($data as $field => $value) {
@@ -439,11 +428,55 @@ function admin_villa_photo_delete(Request $request, array $params): Response
     }
     foreach ([1, 2, 3] as $n) {
         if ($villa['img_slug_' . $n] . '.jpg' === $photo['filename']) {
-            return admin_back($back, "This photo is home page image $n. Choose a different image on the Details tab first.", 'error');
+            return admin_back($back, "This photo is home page image $n. Make a different photo home page image $n first.", 'error');
         }
     }
     Db::exec('DELETE FROM villa_photos WHERE id = ?', [(int) $photo['id']]);
     Uploads::deleteImage(villa_photo_dir($villa), (string) $photo['filename'], array_map('intval', (array) Config::get('photos.widths')));
     Audit::log('villa_photo_deleted', 'villa_photo', (int) $photo['id'], ['villa_id' => (int) $villa['id'], 'file' => $photo['filename']]);
     return admin_back($back, 'Photo deleted.');
+}
+
+/**
+ * Makes a photo home page image 1, 2 or 3 (the three photos on the villa's card on the home page).
+ * If the photo already holds another slot, the two slots swap, so the three always stay different photos.
+ * Stored as villas.img_slug_N: the file name without ".jpg".
+ */
+function admin_villa_photo_home(Request $request, array $params): Response
+{
+    $villa = admin_villa($params);
+    if ($villa === null) {
+        return Response::notFound();
+    }
+    $back = admin_villa_url($villa, 'photos');
+    $photo = Db::one('SELECT * FROM villa_photos WHERE id = ? AND villa_id = ?', [(int) ($params['photoId'] ?? 0), (int) $villa['id']]);
+    $slot = (int) $request->input('slot');
+    if ($photo === null || !in_array($slot, [1, 2, 3], true)) {
+        return admin_back($back, 'That photo no longer exists.', 'error');
+    }
+    $name = preg_replace('/\.jpg$/', '', (string) $photo['filename']);
+    $current = [1 => (string) $villa['img_slug_1'], 2 => (string) $villa['img_slug_2'], 3 => (string) $villa['img_slug_3']];
+    if ($current[$slot] === $name) {
+        return admin_back($back, "That photo is already home page image $slot.");
+    }
+
+    $new = $current;
+    $from = array_search($name, $current, true);
+    if ($from !== false) {
+        $new[$from] = $current[$slot];   // swap
+    }
+    $new[$slot] = $name;
+
+    $changes = [];
+    foreach ($new as $n => $value) {
+        if ($value !== $current[$n]) {
+            $changes['img_slug_' . $n] = ['from' => $current[$n], 'to' => $value];
+        }
+    }
+    $set = implode(', ', array_map(static fn (string $f): string => "`$f` = ?", array_keys($changes)));
+    Db::exec("UPDATE villas SET $set WHERE id = ?", [...array_column($changes, 'to'), (int) $villa['id']]);
+    Audit::log('villa_updated', 'villa', (int) $villa['id'], $changes);
+    return admin_back($back, $from !== false
+        ? "Home page images $from and $slot swapped."
+        : "That photo is now home page image $slot.");
 }

@@ -45,4 +45,5 @@ return static function (AdminRoutes $admin): void {
     $admin->post('/villas/{id}/photos', 'admin_villa_photos_upload');
     $admin->post('/villas/{id}/photos/order', 'admin_villa_photos_save');
     $admin->post('/villas/{id}/photos/{photoId}/delete', 'admin_villa_photo_delete');
+    $admin->post('/villas/{id}/photos/{photoId}/home', 'admin_villa_photo_home');
 };
