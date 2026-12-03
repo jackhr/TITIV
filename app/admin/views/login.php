@@ -1,5 +1,5 @@
 <?php /** @var string $email @var string $error */ ?>
-<section class="card narrow">
+<section class="card narrow login">
     <h1>Log in</h1>
     <?php if ($error !== ''): ?>
         <p class="flash flash-error"><?= e($error) ?></p>
