@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Core\Admin\Panel;
+use Core\Admin\AdminRoutes;
 use Core\Request;
 use Core\Response;
 use Core\Router;
@@ -57,5 +57,6 @@ return static function (Router $router): void {
     $router->get('/assets/logos/{file}', static fn (Request $r, array $p): Response => Response::redirect(asset('img/logos/' . $p['file']), 301));
     $router->get('/assets/icons/{file}', static fn (Request $r, array $p): Response => Response::redirect(asset('img/icons/' . $p['file']), 301));
 
-    Panel::mount($router, require __DIR__ . '/admin/routes.php');
+    // The admin portal at /admin, defined in app/admin/.
+    (require __DIR__ . '/admin/routes.php')(new AdminRoutes($router));
 };

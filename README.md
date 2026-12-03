@@ -27,7 +27,7 @@ everything else on the pages is plain HTML in `app/pages/`. Built on Tropical co
 - **Amenities:** tick boxes, grouped by type.
 - **Pricing & minimum stays:** the pricing table rows; add, edit, delete and reorder.
 - **Photos:** upload (several at once), reorder, describe, delete. Uploads are resized automatically.
-- **Admin users, Audit log, Password:** shared admin tools. Every change is recorded in the audit log.
+- **Admin users, Audit log, Password:** manage the admin accounts. Every change is recorded in the audit log.
 
 **Page text** lives in `app/pages/` (`home.php`, `villa.php`, `tito.php`, `faq.php`, `contact.php`, `404.php`)
 and the menus/footer in `app/partials/`. These are HTML files: edit the words between the tags. Leave anything
