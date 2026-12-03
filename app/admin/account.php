@@ -123,14 +123,41 @@ function admin_user_delete(Request $request, array $params): Response
 
 function admin_audit(Request $request): Response
 {
-    $page = max(1, (int) $request->query('page'));
-    $perPage = 100;
+    $perPage = 50;
+    $total = (int) Db::value('SELECT COUNT(*) FROM admin_audit_log');
+    $pages = max(1, (int) ceil($total / $perPage));
+    $page = min($pages, max(1, (int) $request->query('page')));
     $rows = Db::all(
         'SELECT l.*, u.name AS admin_name, u.email AS admin_email
            FROM admin_audit_log l LEFT JOIN admin_users u ON u.id = l.admin_id
           ORDER BY l.id DESC LIMIT ? OFFSET ?',
-        [$perPage + 1, ($page - 1) * $perPage]
+        [$perPage, ($page - 1) * $perPage]
     );
-    $hasMore = count($rows) > $perPage;
-    return admin_render('audit', ['rows' => array_slice($rows, 0, $perPage), 'page' => $page, 'hasMore' => $hasMore], 'Audit log');
+    return admin_render('audit', [
+        'rows' => $rows,
+        'page' => $page,
+        'pages' => $pages,
+        'total' => $total,
+        'from' => $total === 0 ? 0 : ($page - 1) * $perPage + 1,
+        'to' => min($total, $page * $perPage),
+    ], 'Audit log');
+}
+
+/**
+ * Page numbers to show around $page: always the first and last, two either side of the current one,
+ * and null where numbers are skipped (shown as "…").
+ * @return list<int|null>
+ */
+function admin_page_numbers(int $page, int $pages): array
+{
+    $show = array_unique([1, $pages, ...range(max(1, $page - 2), min($pages, $page + 2))]);
+    sort($show);
+    $out = [];
+    foreach ($show as $i => $n) {
+        if ($i > 0 && $n - $show[$i - 1] > 1) {
+            $out[] = null;
+        }
+        $out[] = $n;
+    }
+    return $out;
 }

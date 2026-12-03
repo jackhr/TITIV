@@ -1,4 +1,4 @@
-<?php /** @var list<array<string,mixed>> $rows @var int $page @var bool $hasMore */ ?>
+<?php /** @var list<array<string,mixed>> $rows @var int $page @var int $pages @var int $total @var int $from @var int $to */ ?>
 <section class="card">
     <h1>Audit log</h1>
     <table class="audit">
@@ -16,8 +16,22 @@
         <?php endforeach; ?>
         </tbody>
     </table>
-    <p class="pager">
-        <?php if ($page > 1): ?><a href="/admin/audit?page=<?= e($page - 1) ?>">← Newer</a><?php endif; ?>
-        <?php if ($hasMore): ?><a href="/admin/audit?page=<?= e($page + 1) ?>">Older →</a><?php endif; ?>
-    </p>
+    <?php if ($total === 0): ?>
+        <p class="muted">Nothing has been recorded yet.</p>
+    <?php else: ?>
+        <nav class="pager" aria-label="Audit log pages">
+            <span class="muted">Showing <?= e(number_format($from)) ?>–<?= e(number_format($to)) ?> of <?= e(number_format($total)) ?></span>
+            <?php if ($pages > 1): ?>
+                <span class="pages">
+                    <?php if ($page > 1): ?><a href="/admin/audit?page=<?= e($page - 1) ?>" rel="prev">← Newer</a><?php endif; ?>
+                    <?php foreach (admin_page_numbers($page, $pages) as $n): ?>
+                        <?php if ($n === null): ?><span class="gap">…</span>
+                        <?php elseif ($n === $page): ?><span class="current" aria-current="page"><?= e($n) ?></span>
+                        <?php else: ?><a href="/admin/audit?page=<?= e($n) ?>"><?= e($n) ?></a><?php endif; ?>
+                    <?php endforeach; ?>
+                    <?php if ($page < $pages): ?><a href="/admin/audit?page=<?= e($page + 1) ?>" rel="next">Older →</a><?php endif; ?>
+                </span>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
 </section>

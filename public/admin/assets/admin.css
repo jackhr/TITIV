@@ -195,7 +195,14 @@ td em { color: var(--muted); }
 
 /* ---------- Audit log and paging ---------- */
 table.audit td { font-size: .9em; }
-.pager { display: flex; gap: 24px; margin: 18px 0 0; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 18px 0 0; }
+.pager .muted { margin: 0; }
+.pager .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pager .pages a, .pager .pages .current, .pager .pages .gap { min-width: 34px; padding: 4px 10px; text-align: center; }
+.pager .pages a { border: 1px solid var(--line); }
+.pager .pages a:hover { opacity: 1; color: var(--grey); background: var(--yellow); border-color: var(--yellow); }
+.pager .pages .current { font-weight: 700; color: var(--grey); background: var(--yellow); border: 1px solid var(--yellow); }
+.pager .pages .gap { color: var(--muted); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 700px) {
