@@ -209,3 +209,45 @@ table.audit td { font-size: .9em; }
 /* Login page: centred under the logo */
 .card.login { margin: 8vh auto 0; }
 label img { display: block; margin-top: 10px; max-width: 100%; height: auto; border: 1px solid var(--line); }
+
+/* ---------- Photo uploader (admin.js) ---------- */
+.uploader .file-input {
+    position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); border: 0; opacity: 0;
+}
+.dropzone {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    margin: 0 0 16px; padding: 34px 20px;
+    color: var(--white); text-align: center;
+    background: var(--field);
+    border: 2px dashed var(--line);
+    cursor: pointer;
+    transition: border-color 150ms, background 150ms;
+}
+.dropzone:hover, .dropzone.is-dragging, .dropzone:focus-within { border-color: var(--yellow); }
+.dropzone.is-dragging { background: rgba(236, 203, 103, .08); }
+.dropzone-icon { font-size: 28px; line-height: 1; color: var(--yellow); }
+.dropzone-title { font-size: 1.05em; }
+.dropzone-title u { color: var(--yellow); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dropzone-hint { color: var(--muted); font-size: .85em; }
+
+.upload-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.upload-list li { position: relative; padding: 6px; background: var(--grey); border: 1px solid var(--line); font-size: .8em; }
+.upload-list li.is-bad { border-color: var(--red); }
+.upload-list img, .upload-list .no-preview { display: block; width: 100%; height: 100px; margin-bottom: 6px; object-fit: cover; background: var(--field); }
+.upload-list .name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.upload-list .size { color: var(--muted); }
+.upload-list .problem { display: block; color: #ff8a92; }
+.upload-list .remove {
+    position: absolute; top: 10px; right: 10px;
+    width: 26px; height: 26px; padding: 0;
+    font-size: 16px; line-height: 1;
+    color: var(--white); background: rgba(23, 45, 43, .85); border: 1px solid var(--line);
+}
+.upload-list .remove:hover { color: var(--grey); background: var(--yellow); border-color: var(--yellow); }
+
+.upload-progress { height: 6px; margin: 0 0 16px; background: var(--field); overflow: hidden; }
+.upload-progress span { display: block; width: 0; height: 100%; background: var(--yellow); transition: width 200ms; }
+.upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.upload-actions .muted { margin: 0; }

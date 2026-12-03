@@ -7,12 +7,22 @@ $base = '/admin/villas/' . (int) $villa['id'] . '/photos';
     <?php include __DIR__ . '/_tabs.php'; ?>
 
     <h2>Upload photos</h2>
-    <form method="post" action="<?= e($base) ?>" enctype="multipart/form-data">
+    <form method="post" action="<?= e($base) ?>" enctype="multipart/form-data" class="uploader" data-max-bytes="<?= e($maxMb * 1048576) ?>">
         <?= csrf_field() ?>
-        <label>JPEG, PNG or WebP, up to <?= e($maxMb) ?> MB each. You can choose several at once.
-            <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required>
+        <label class="dropzone">
+            <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required class="file-input">
+            <span class="dropzone-icon" aria-hidden="true">＋</span>
+            <span class="dropzone-title">Drop photos here, or <u>choose from your computer</u></span>
+            <span class="dropzone-hint">JPEG, PNG or WebP · up to <?= e($maxMb) ?> MB each · several at once</span>
         </label>
-        <button type="submit">Upload</button>
+        <ul class="upload-list" hidden></ul>
+        <div class="upload-progress" hidden><span></span></div>
+        <p class="upload-error flash flash-error" hidden></p>
+        <div class="upload-actions">
+            <button type="submit">Upload</button>
+            <button type="button" class="secondary upload-clear" hidden>Clear</button>
+            <span class="upload-summary muted"></span>
+        </div>
     </form>
 </section>
 
